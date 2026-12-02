@@ -2,8 +2,6 @@
 
 cd ../../rust-rsa-poseidon
 RUSTFLAGS="-A warnings" cargo run
-cd ../rust-rsa-sha
-RUSTFLAGS="-A warnings" cargo run
 
 cd ../non_mem
 python3 generate_id.py

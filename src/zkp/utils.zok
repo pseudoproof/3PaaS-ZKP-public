@@ -1,4 +1,5 @@
-from "EMBED" import sample_challenge
+from "EMBED" import sample_challenge, unpack, u64_from_bits
+import "utils/pack/bool/pack" as pack
 
 // ceildiv(x,y) == ceil(x/y)
 def ceildiv(u32 x, u32 y) -> u32:
@@ -13,3 +14,20 @@ def zero_pad<N,M>(field[N] a) -> field[M]:
     endfor
     return padded
 
+
+// Assert every entry is a byte (0..255). The 8-bit decomposition is unique
+// because 2^8 < r, so a nominal byte cannot carry extra weight into a packed
+def assert_bytes<N>(field[N] xs) -> bool:
+    for u32 i in 0..N do
+        bool[8] bits = unpack::<8>(xs[i])
+        assert(pack::<8>(bits) == xs[i])
+    endfor
+    return true
+
+// Assert x < 2^64 and return it as a u64. The 64-bit decomposition is unique
+// because 2^64 < r, so u64 comparisons on the result are canonical, unlike
+// field '<', whose 255-bit decomposition is only constrained modulo r
+def field_to_u64(field x) -> u64:
+    bool[64] bits = unpack::<64>(x)
+    assert(pack::<64>(bits) == x)
+    return u64_from_bits(bits)

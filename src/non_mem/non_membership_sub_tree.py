@@ -148,6 +148,16 @@ if __name__ == "__main__":
         leaf = 2**(i*8)*(ID_A[i])  + leaf
 
     inputs = parseFile(sorted_list)
+    # NOTE: this search assumes the ID lies strictly between the smallest and
+    # the largest revoked ID. The list has no sentinel leaves, so an ID outside
+    # that range has no neighbour on one side and no valid proof exists:
+    #   - ID below the smallest leaf: i == 0, so inputs[i-1] wraps around to the
+    #     largest leaf and the witness written below is rejected by the circuit.
+    #   - ID above the largest leaf: the loop never breaks, left_leaf/right_leaf
+    #     stay unset and the script fails with a NameError.
+    # A real deployment needs sentinel leaves 0 and 2**64 - 1 (reserved as IDs)
+    # so that every ID has a neighbour on both sides. The bundled test ID sits
+    # inside the range, so the benchmark is not affected.
     for i in range(0,len(inputs)):
         if (leaf < inputs[i]):
             left_leaf = inputs[i-1]

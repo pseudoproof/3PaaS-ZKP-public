@@ -38,3 +38,23 @@ cd ../token_revoke
 run_setup "token_revoke" "./token_revoke.zok"
 
 cd ..
+
+# Summary: circuit size (R1CS constraints) and key sizes for each circuit.
+# file size in bytes -> "12.3 MB" / "4.5 KB"
+human_size() {
+    wc -c < "$1" | awk '{ if ($1 >= 1000000) printf "%.1f MB", $1 / 1000000; else printf "%.1f KB", $1 / 1000 }'
+}
+
+summary_line() {
+    local name="$1" label="$2" dir="$3"
+    local size
+    size=$(grep "^${label}|" "$KEYGEN_DATA" | cut -d'|' -f2)
+    printf "%-16s %6s constraints, proving key %s, verifying key %s\n" \
+        "$name:" "$size" "$(human_size "$dir/P")" "$(human_size "$dir/V")"
+}
+
+echo ""
+echo "Circuit sizes:"
+summary_line "Derive (t,B)"   "pcs_poseidon_offline" "new_pcs_poseidon_offline"
+summary_line "Derive H"       "pcs_poseidon_online"  "new_pcs_poseidon_online"
+summary_line "Non-revocation" "token_revoke"         "token_revoke"

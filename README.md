@@ -33,6 +33,8 @@ The benchmark measures the prover and verifier wall-clock time for three ZKP cir
 
 Each circuit is run 5 times and the median time is reported.
 
+**Note:** the `run_zk` harness is for timing only and is not a reference client or server. It uses fixed randomness for the commitment to the identifier, and it derives the verifier's public inputs (the commitment and the revocation root) from the prover's input file. A real client must sample fresh commitment randomness for every request, and a real server must use its own published revocation root.
+
 ## Reproducing the Results
 
 ### Using Docker (recommended)
@@ -68,6 +70,8 @@ You must `source` (not execute) this script so the `ZSHARP_STDLIB_PATH` environm
 chmod +x ./key_gen.sh
 ./key_gen.sh
 ```
+
+The compiler output for each circuit includes its size (number of R1CS constraints) on the line `Final R1cs size`.
 
 **3. Run the benchmark:**
 

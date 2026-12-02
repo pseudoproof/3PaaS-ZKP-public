@@ -2,6 +2,7 @@ import "../sig-pop/zok_src/hash/sha256/sha256.zok" as sha256
 from "../sig-pop/zok_src/hash/sha256/utils.zok" import unsafe_split_dyn, combine_limbs, fits_in_bits
 from "EMBED" import unpack, FIELD_MODULUS
 import "utils/pack/bool/pack" as pack
+import "utils/pack/bool/unpack" as unpack_strict
 import "hashes/poseidon/poseidon" as poseidon
 from "utils.zok" import zero_pad, ceildiv
 from "EMBED" import u32_from_bits, u8_from_bits, u8_to_bits, u32_to_bits, u16_to_bits, u64_to_bits, u16_from_bits
@@ -32,7 +33,9 @@ def field_to_bits(field input) -> field[255]:
 
 def field_to_bytes(field input) -> field[32]:
     field[32] field_bytes = [0; 32]
-    bool[256] bits = unpack::<256>(input)
+    // strict unpack: the bits must encode a value <= r - 1, so the decomposition
+    // is unique. The raw EMBED unpack also accepts the bits of input + r.
+    bool[256] bits = unpack_strict::<256>(input)
     assert(pack::<256>(bits) == input)
     
     field[256] field_bits = [0; 256]
@@ -85,7 +88,9 @@ def mgf(field[223] DB, field[32] seed) -> field[223]:
 
     field[len] packed = pack_vector::<pack_size,248,8>([...seed, 0, 0, 0, 0])
     field[32] out_zero = field_to_bytes(poseidon(packed))
-    field tmp = if out_zero[0] > 127 then out_zero[0] - 128 else out_zero[0] fi 
+    // out_zero is a canonical field element (< r < 2^255), so its top bit is
+    // already 0 and the leftmost bit of maskedDB needs no clearing.
+    field tmp = out_zero[0]
 
     packed = pack_vector::<pack_size,248,8>([...seed, 0, 0, 0, 1])
     field[32] out_one = field_to_bytes(poseidon(packed))

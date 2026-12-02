@@ -1,5 +1,6 @@
 import "hashes/poseidon/poseidon" as poseidon
 from "../new_encode.zok" import pack_vector
+from "../utils.zok" import assert_bytes, field_to_u64
 
 // public field commit_ID_A, private field commit_rand, private field[8] ID_A
 def main(public field commit_ID_A, private field commit_rand, private field[8] auth_path_left, private field[8] direction_left, private field[8] auth_path_right, private field[8] direction_right, private field sub_root, private field left_leaf, private field right_leaf, private field[8] ID_A, private field[22] auth_path_root, private field[22] direction_root, public field root) -> bool:
@@ -8,19 +9,30 @@ def main(public field commit_ID_A, private field commit_rand, private field[8] a
     field comp_commit_ID_A = poseidon([commit_rand, ...packed_ID_A])
     assert(comp_commit_ID_A == commit_ID_A)
 
+    // each ID_A entry must be a byte, so the packed ID is unique and < 2^64
+    assert(assert_bytes::<8>(ID_A))
+
     field field_ID_A = 0
     for u32 i in 0..8 do
         field_ID_A = 2**(i*8)*ID_A[i]  + field_ID_A
     endfor
 
     // check that inspection on the leaf is between provided private left and right leaf
-    assert (left_leaf < field_ID_A)
-    assert (field_ID_A < right_leaf)
+    // Field '<' accepts the non-canonical decomposition x + r of a bound.
+    u64 u_left = field_to_u64(left_leaf)
+    u64 u_id = field_to_u64(field_ID_A)
+    u64 u_right = field_to_u64(right_leaf)
+    assert(u_left < u_id)
+    assert(u_id < u_right)
 
     // check that left and right leaves are adjacent
     field left_index = 0
     field right_index = 0
     for u32 i in 0..8 do
+        // directions must be bits, so the index and the
+        // hash ordering below (direction == 1) describe the same path
+        assert(direction_left[i] * (direction_left[i] - 1) == 0)
+        assert(direction_right[i] * (direction_right[i] - 1) == 0)
         left_index = 2**i*direction_left[i] + left_index
         right_index = 2**i*direction_right[i] + right_index
     endfor
@@ -41,6 +53,7 @@ def main(public field commit_ID_A, private field commit_rand, private field[8] a
     //check that root is in the list of verified roots
     field comp_root = poseidon([sub_root])
     for u32 i in 0..22 do
+        assert(direction_root[i] * (direction_root[i] - 1) == 0)
         field[2] next = if direction_root[i] == 1 then [auth_path_root[i], comp_root] else [comp_root, auth_path_root[i]] fi
         comp_root = poseidon(next)
     endfor 

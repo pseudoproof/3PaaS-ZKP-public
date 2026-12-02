@@ -2,7 +2,7 @@ import "../new_encode.zok" as encode
 import "../blind.zok" as blind
 from "../../sig-pop/zok_src/zok_utils/unsafe_witness/big_nat/mod_arithmetic" import BigNat, modulo_reduce, integer_to_bignat, multiply, UncheckedBigNat, check_bignat_w_bitlen, exp_mod_N
 import "hashes/poseidon/poseidon" as poseidon
-from "../utils.zok" import zero_pad, ceildiv
+from "../utils.zok" import zero_pad, ceildiv, assert_bytes
 from "../new_encode.zok" import pack_vector
 from "EMBED" import unpack, FIELD_MODULUS
 import "utils/pack/bool/pack" as pack
@@ -50,6 +50,13 @@ def main(public field commit_ID_A, private field commit_rand, private field[8] I
     field[1] packed_ID_A = pack_vector::<8,248,8>(ID_A)
     field comp_commit_ID_A = poseidon([commit_rand, ...packed_ID_A])
     assert(comp_commit_ID_A == commit_ID_A)
+
+    // every nominal byte must be a byte before packing. Otherwise
+    // N_old_token[31] (or an N_ID_A entry) can absorb 256*(I-J) and the token
+    // hashes no longer bind a unique ID_A. salt and EM are byte-checked already.
+    assert(assert_bytes::<8>(ID_A))
+    assert(assert_bytes::<32>(N_ID_A))
+    assert(assert_bytes::<32>(N_old_token))
 
     // checked that the encoding is correct based on the hidden EM
     field[256] em = encode(ID_A, N_ID_A, salt)

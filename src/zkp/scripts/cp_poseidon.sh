@@ -10,7 +10,18 @@ TOKEN_REVOCATION_INPUT="../prover_inputs/token_revocation.txt"
 BENCHMARK_DATA="/tmp/benchmark_data.txt"
 > "$BENCHMARK_DATA"
 
-# Run run_zk 5 times and return the median wall-clock time.
+# run_zk prints times with a unit that depends on their size ("478.3ms", "1.2s").
+# Convert to milliseconds so the runs can be sorted and the median is correct.
+to_ms() {
+    awk -v t="$1" 'BEGIN {
+        if      (t ~ /ms$/) { sub(/ms$/, "", t); print t }
+        else if (t ~ /µs$/) { sub(/µs$/, "", t); print t / 1000 }
+        else if (t ~ /ns$/) { sub(/ns$/, "", t); print t / 1000000 }
+        else if (t ~ /s$/)  { sub(/s$/,  "", t); print t * 1000 }
+    }'
+}
+
+# Run run_zk 5 times and return the median wall-clock time in milliseconds.
 # Usage: get_median <action> <compute> <input_file>
 get_median() {
     local action="$1"
@@ -24,11 +35,11 @@ get_median() {
                      --proof-impl mirage --aux-input "$input")
         local t
         t=$(echo "$output" | awk 'NR==2 {print $5}')
-        results+=("$t")
+        results+=("$(to_ms "$t")")
     done
 
     local sorted=($(printf "%s\n" "${results[@]}" | sort -g))
-    echo "${sorted[2]}"
+    echo "${sorted[2]} ms"
 }
 
 # ── Prover benchmarks ──────────────────────────────────────────────────────────
